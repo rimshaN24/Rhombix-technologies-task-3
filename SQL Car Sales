@@ -1,0 +1,165 @@
+create database carsales;
+
+use carsales;
+-- ----------------------------------------------------------------------------
+#updating safe update mode to avoid intruption in modifications.
+set sql_safe_updates=0;
+-- ------------------------------------------------------------------------------
+
+-- Retrieve all columns from the table.
+select * from car_sales_data;
+
+-- unique manufacturers from data
+select distinct manufacturer, count(*) from car_sales_data group by manufacturer;
+
+-- count of each manufacturer in data along with average mileage 
+select  manufacturer, count(*) , avg(Mileage), avg(Price) from car_sales_data group by manufacturer ;
+
+-- count by fuel type and avg mileage 
+select `Fuel type` , count(*) ,avg(Price), avg(Mileage) from car_sales_data group by `Fuel type`;
+
+-- Checking Model along with Manufacturer
+select distinct Model , manufacturer from car_sales_data order by manufacturer, Model;
+
+-- Adding new column in table for car age
+-- alter table car_sales_data
+-- add column car_age int;
+-- Calculating age of car 
+update car_sales_data
+set car_age= 2025- `Year of manufacture`;
+select * from car_sales_data;
+
+-- Checking cars which are older than 10 years
+select manufacturer , Price, Model,car_age from car_sales_data where car_age>10 ;
+-- ""PRICE and Fuel  Analysis"" 
+-- Checking avg Price by Manufacturer
+SELECT 
+    Manufacturer,
+    ROUND(avg(Price), 2) as Avg_Price
+from car_sales_data
+group by Manufacturer
+order by Avg_Price desc;
+-- Insight: Identify premium vs. budget brands.
+
+-- Checking avg Price by Engine size
+ select
+    `Engine size`,
+    ROUND(avg(Price), 2) as Avg_Price
+from car_sales_data
+group by `Engine size`
+order by Avg_Price desc;
+-- INSIGHT: Larger engines generally correlate with higher price, revealing pricing elasticity by performance.
+
+
+-- Average Mileage by Fuel Type
+select 
+    `Fuel type`,
+    ROUND(avg(Mileage), 2) as Avg_Mileage
+FROM car_sales_data
+group by `Fuel type`
+order by Avg_Mileage desc;
+-- Insight: Petrol cars show better mileage compared to Diesel & hybrid, confirming their efficiency advantage. 
+
+
+
+-- Price Difference by Fuel Type 
+    select 
+    `Fuel type`,
+    ROUND(avg(Price), 2) as Avg_Price,
+    ROUND(min(Price), 2) as Min_Price,
+    ROUND(max(Price), 2) as Max_Price
+from car_sales_data
+group by `Fuel type`;
+-- Insight: Electric cars command the highest price range, showing the premium consumers pay for sustainability.
+    
+
+-- Price Depreciation with Age
+select 
+    car_age,
+    ROUND(avg(Price), 2) as Avg_Price
+from car_sales_data
+group by car_age
+order by car_age;
+
+-- Age vs. Mileage
+Select 
+    car_age,
+    ROUND(avg(Mileage), 2) as Avg_Mileage
+from car_sales_data
+group by car_age
+order by car_age;
+-- Insight:Average mileage increases linearly with age, indicating consistent usage rather than high early wear.
+
+-- Performance Vs Price
+-- Engine Size Impact on Price
+Select 
+    `Engine size`,
+    ROUND(avg(Price), 2) as Avg_Price,
+    ROUND(avg(Mileage), 2) as Avg_Mileage
+from car_sales_data
+group by `Engine size`
+order by `Engine size`;
+-- INSIGHT: 2.0 engines strike a balance between price and fuel efficiency — popular among mid-range buyers.
+
+-- Sales Count and Avg Price
+select 
+    Manufacturer,
+    COUNT(*) as Total_Cars,
+    ROUND(avg(Price), 2) as Avg_Price,
+    ROUND(avg(Mileage), 2) as Avg_Mileage
+from car_sales_data
+group by Manufacturer
+order by Total_Cars DESC;
+-- INSIGHT: Toyota leads in total listings with stable mid-range pricing, while premium brands dominate the high-value segment
+
+-- "Most Popular Models per Manufacturer"
+select 
+    Manufacturer,
+    Model,
+    COUNT(*) as Count_Model
+From car_sales_data
+group by Manufacturer, Model
+order by Manufacturer, Count_Model DESC;
+-- Insight: SUVs dominate the top-selling models for most manufacturers, reflecting consumer preference for larger vehicles
+
+-- Depreciation Rate per Manufacturer
+select 
+    `Manufacturer`,
+    Round(avg(Price / nullif((1 + car_age), 0)), 2) as Price_Per_Year
+from car_sales_data
+group by Manufacturer
+order by Price_Per_Year desc;
+-- Porsche and BMW being luxury manufacturers have highest depreciation rate 
+-- Toyota, Ford, VW have slower depreciation, benefiting from affordability, wider resale market, and lower maintenance costs.
+
+-- distribution of cars by engine size
+select 
+  case
+    when `Engine size` < 1.5 then 'Small (<1.5L)'
+    when `Engine size` between 1.5 and 2.5 then 'Medium (1.5-2.5L)'
+    else 'Large (>2.5L)'
+ end as Engine_Size_Category,
+  count(*) AS Count
+from car_sales_data
+group by Engine_Size_Category;
+
+-- Top model by price within each fuel type
+Select Manufacturer, Model,`Fuel type`, Price
+from (
+    select *, row_number() over (partition by `Fuel type` order by `Price` desc) as rn
+    from car_sales_data
+) as ranked
+where rn = 1;
+-- BMW M5 (Petrol) is the most expensive car in the entire output — Petrol vehicles may have higher-end luxury models.
+-- Porsche Cayenne (Diesel) leads the diesel category — indicating luxury diesel options are still in demand.
+-- Toyota RAV4 (Hybrid) is the highest-priced hybrid — showing Toyota's strong position in hybrid offerings, although the price is lower than luxury petrol or diesel cars.
+
+-- oldest and newest car per manufacturer
+select
+    Manufacturer,
+    Model,
+    MIN(`Year of manufacture`) as oldest_year,
+    MAX(`Year of manufacture`) as Newest_year
+from car_sales_data
+group by manufacturer, Model
+order by manufacturer ,Model;
